@@ -12,11 +12,23 @@ namespace Focus_Browser
         /// Der Haupteinstiegspunkt für die Anwendung.
         /// </summary>
         [STAThread]
-        static void Main()
+        static int Main(string[] args)
         {
+            // Licensing first, before any window is created.
+            string[] remaining;
+            int? licensing = LicenseKit.Gate.HandleLicensingFlags(args, out remaining);
+            if (licensing.HasValue) return licensing.Value;
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Form1());
+
+            var entitlement = LicenseKit.GuiGate.Run();
+            if (!entitlement.MayRun) return 1;
+
+            var form = new Form1();
+            if (entitlement.Hint != null) form.Text += " \u2014 " + entitlement.Hint;
+            Application.Run(form);
+            return 0;
         }
     }
 }
